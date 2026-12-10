@@ -943,3 +943,129 @@ channel.consume("orders", (msg) => {
 - Queues hold messages until delivery.
 - Acknowledgements confirm consumer processing.
 - Publisher confirms indicate broker acceptance.
+
+
+## SPOF in RabbitMQ
+
+SPOF stands for Single Point of Failure.
+
+A standalone RabbitMQ node is a SPOF because if the
+node crashes, producers and consumers lose access
+to the message broker.
+
+### Solutions
+
+1. RabbitMQ Clustering
+   - Connect multiple RabbitMQ nodes.
+   - Share broker metadata across nodes.
+   - Clustering alone does not replicate queue messages.
+
+2. Quorum Queues
+   - Replicate queue data across multiple nodes.
+   - Use the Raft consensus algorithm.
+   - Support automatic leader election.
+   - Require a majority of replicas to operate.
+   - Three replicas tolerate one node failure.
+
+3. Mirrored Queues
+   - Legacy classic queue replication mechanism.
+   - Removed in RabbitMQ 4.0.
+   - Use quorum queues instead.
+
+4. Federation
+   - Connect independent RabbitMQ brokers or clusters.
+   - Useful for geographically distributed systems.
+
+5. Shovel
+   - Transfers messages from a source queue to
+     a configured destination.
+   - Useful for migration and message forwarding.
+
+### Quorum Queue Declaration
+
+```javascript
+await channel.assertQueue("production_tasks", {
+    durable: true,
+    arguments: {
+        "x-queue-type": "quorum"
+    }
+});
+```
+
+## Performance and Scalability
+
+RabbitMQ performance depends on:
+
+- Hardware
+- Message size
+- Queue type
+- Message persistence
+- Acknowledgements
+- Replication
+- Network latency
+- Consumer processing speed
+
+### Ways to Scale RabbitMQ
+
+#### 1. Horizontal Scaling
+
+Add more RabbitMQ nodes to distribute broker workloads.
+
+Adding nodes does not automatically increase the
+throughput of a single queue proportionally.
+
+#### 2. Queue Sharding
+
+Divide messages among multiple queues.
+
+Example:
+
+- document_queue_0
+- document_queue_1
+- document_queue_2
+
+Shard selection:
+
+```javascript
+const shard = userId % totalShards;
+```
+
+#### 3. Consumer Scaling
+
+Add more consumers to process messages concurrently.
+
+Multiple consumers on the same queue follow the
+competing consumers pattern.
+
+Kubernetes scaling:
+
+```bash
+kubectl scale deployment rag-worker --replicas=10
+```
+
+KEDA can automatically scale consumer replicas based
+on RabbitMQ queue metrics.
+
+## RabbitMQ vs Kafka
+
+| Feature | RabbitMQ | Kafka |
+|---------|----------|-------|
+| Architecture | Message broker | Distributed event log |
+| Use case | Task processing | Event streaming |
+| Message replay | Limited | Supported |
+| Complex routing | Supported | More limited |
+| Priority queues | Supported | Not native |
+
+## Production Best Practices
+
+- Use quorum queues for high availability.
+- Distribute replicas across failure domains.
+- Use durable queues and persistent messages.
+- Enable publisher confirms.
+- Use manual consumer acknowledgements.
+- Implement connection recovery.
+- Implement retries and dead-letter queues.
+- Make consumers idempotent.
+- Monitor queue depth and processing latency.
+- Scale consumers using Kubernetes and KEDA.
+- Avoid a single load balancer becoming another SPOF.
