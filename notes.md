@@ -762,3 +762,184 @@ Consumer
 - Headers enable metadata-based routing.
 - Persistent messages improve reliability when combined
   with durable queues and publisher confirms.
+
+
+
+# AMQP (Advanced Message Queuing Protocol)
+
+## What is AMQP?
+
+AMQP stands for Advanced Message Queuing Protocol.
+
+It is a standard communication protocol that defines
+how producers, message brokers, and consumers
+communicate with each other.
+
+Just like HTTP defines how clients communicate with
+web servers, AMQP defines how applications communicate
+with message brokers.
+
+## AMQP vs RabbitMQ
+
+- AMQP: Communication protocol (set of rules).
+- RabbitMQ: Message broker implementing AMQP.
+- amqplib: Node.js client library for AMQP 0-9-1.
+
+AMQP is a protocol, not a message broker.
+
+## Message Flow
+
+Producer
+    |
+    | AMQP over TCP
+    v
+RabbitMQ
+    |
+    Exchange
+    |
+    Queue
+    |
+    | AMQP over TCP
+    v
+Consumer
+
+## Layers of AMQP
+
+| Layer | Purpose |
+|-------|---------|
+| Connection Layer | TCP connection and authentication |
+| Session Layer | Managing virtual channels |
+| Messaging Layer | Publishing, routing, consuming and acknowledging messages |
+
+These are conceptual layers for understanding AMQP.
+
+### 1. Connection Layer
+
+Responsible for:
+
+- Establishing TCP connections
+- Client authentication
+- Connection negotiation
+- Heartbeats
+- Closing connections
+
+Example:
+
+```javascript
+const amqp = require("amqplib");
+
+const connection = await amqp.connect(
+  "amqp://localhost:5672"
+);
+```
+
+Default ports:
+
+- 5672: AMQP
+- 5671: AMQP over TLS
+- 15672: RabbitMQ Management UI (HTTP)
+
+### 2. Session Layer (Channels)
+
+Responsible for managing virtual channels inside
+a single TCP connection.
+
+```javascript
+const channel1 = await connection.createChannel();
+const channel2 = await connection.createChannel();
+const channel3 = await connection.createChannel();
+```
+
+Architecture:
+
+TCP Connection
+    |
+    |-- Channel 1 (Orders)
+    |-- Channel 2 (Payments)
+    |-- Channel 3 (Emails)
+
+Benefits:
+
+- Avoids creating multiple TCP connections
+- Reduces memory consumption
+- Reduces connection overhead
+- Supports independent messaging operations
+- Channels are lightweight compared to TCP connections
+
+### 3. Messaging Layer
+
+Responsible for actual messaging operations.
+
+- Declaring exchanges
+- Declaring queues
+- Creating bindings
+- Publishing messages
+- Routing messages
+- Consuming messages
+- Message acknowledgements
+- Message rejection
+
+Example:
+
+```javascript
+await channel.assertQueue("orders");
+
+channel.sendToQueue(
+  "orders",
+  Buffer.from("New order received")
+);
+
+channel.consume("orders", (msg) => {
+  console.log(msg.content.toString());
+  channel.ack(msg);
+});
+```
+
+## Exchange Types in AMQP 0-9-1
+
+| Exchange | Routing mechanism |
+|----------|-------------------|
+| Direct | Exact routing key matching |
+| Fanout | Broadcast to all bound queues |
+| Topic | Pattern-based routing key matching |
+| Headers | Message header matching |
+
+## AMQP Features
+
+- Asynchronous communication
+- Message routing
+- Message acknowledgements
+- Publisher confirms
+- Reliable messaging when properly configured
+- Authentication
+- Flow control
+- Channel multiplexing
+
+## AMQP Versions
+
+- AMQP 0-9-1: Used by the Node.js amqplib library.
+- AMQP 1.0: A different standardized messaging model.
+
+## Complete Communication Flow
+
+1. Producer establishes a TCP connection.
+2. Producer authenticates with RabbitMQ.
+3. Producer creates a channel.
+4. Producer declares exchanges and queues.
+5. Producer publishes a message.
+6. Exchange routes the message to a queue.
+7. RabbitMQ delivers the message to a consumer.
+8. Consumer processes the message.
+9. Consumer acknowledges successful processing.
+
+## Key Takeaways
+
+- AMQP is a communication protocol.
+- RabbitMQ is a message broker.
+- TCP provides the underlying transport.
+- Channels are lightweight virtual connections.
+- Multiple channels can share one TCP connection.
+- Exchanges determine message routing.
+- Queues hold messages until delivery.
+- Acknowledgements confirm consumer processing.
+- Publisher confirms indicate broker acceptance.
